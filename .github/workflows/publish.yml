@@ -1,0 +1,55 @@
+name: Publish
+
+# A regeneration that lands on main changes .oas-version. Run by hand to retry a failed publish.
+on:
+  push:
+    branches: [main]
+    paths: ['.oas-version']
+  workflow_dispatch:
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout OAS repo
+        uses: actions/checkout@v4
+        with:
+          repository: shotstack/oas-api-definition
+          path: _oas
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Check the package installs and works
+        run: bash _oas/scripts/sdk/smoke-test.sh node .
+
+      # Trusted publishing (OIDC, no token) needs npm 11.5.1 or later.
+      - name: Publish to npm
+        run: |
+          V="$(cat .oas-version)"
+          if [ "$(npm view "shotstack-sdk@${V}" version 2>/dev/null)" = "${V}" ]; then
+            echo "shotstack-sdk ${V} is already on npm"
+          else
+            npm install -g npm@^11.5.1
+            npm publish --access public
+          fi
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$(cat .oas-version)"
+          gh release view "v${V}" >/dev/null 2>&1 ||
+            gh release create "v${V}" --target "${GITHUB_SHA}" --notes "Generated from @shotstack/schemas v${V}"
