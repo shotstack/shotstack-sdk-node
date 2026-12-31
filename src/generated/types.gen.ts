@@ -195,6 +195,24 @@ export type Clip = {
      */
     filters?: Array<Filter>;
     /**
+     * **Beta: this may still change.** How the colors of the Clip mix with the tracks below it. The values are the same as the CSS `mix-blend-mode` property. <ul>
+     * <li>`normal` <b>(default)</b> - cover what is below</li>
+     * <li>`multiply` - darken, so white disappears</li>
+     * <li>`screen` - lighten, so black disappears</li>
+     * <li>`overlay` - multiply the dark areas and screen the light areas</li>
+     * <li>`darken` - keep the darker color</li>
+     * <li>`lighten` - keep the lighter color</li>
+     * <li>`color-dodge` - brighten what is below to reflect the Clip</li>
+     * <li>`color-burn` - darken what is below to reflect the Clip</li>
+     * <li>`hard-light` - like `overlay`, decided by the colors of the Clip</li>
+     * <li>`soft-light` - a softer `hard-light`</li>
+     * <li>`difference` - subtract the darker color from the lighter one</li>
+     * <li>`exclusion` - like `difference` with less contrast</li>
+     * <li>`plus-lighter` - add the colors together</li>
+     * </ul>
+     */
+    blendMode?: 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'color-dodge' | 'color-burn' | 'hard-light' | 'soft-light' | 'difference' | 'exclusion' | 'plus-lighter';
+    /**
      * Offset an asset on the horizontal axis (left or right). Use a number or an array of [Tween](./#tocs_tween) objects to create a custom animation.
      */
     opacity?: number | Array<Tween>;
@@ -235,6 +253,8 @@ export type Asset = ({
 } & ShapeAsset) | ({
     type: 'svg';
 } & SvgAsset) | ({
+    type: 'adjustment';
+} & AdjustmentAsset) | ({
     type: 'text-to-image';
 } & TextToImageAsset) | ({
     type: 'image-to-video';
@@ -1110,6 +1130,16 @@ export type SvgAsset = {
 };
 
 /**
+ * **Beta: this may still change.** The AdjustmentAsset is an empty layer with no media of its own, like an adjustment layer in a video editor. Its picture is everything on the tracks below it, so one filter on the Clip changes the whole scene. The `filters`, `opacity`, `scale`, `offset`, `transform` and `transition` of the Clip work as they do for any other asset. Tracks above it are not affected.
+ */
+export type AdjustmentAsset = {
+    /**
+     * The type of asset - set to `adjustment` for adjustment layers.
+     */
+    type: 'adjustment';
+};
+
+/**
  * In and out transitions for a clip - i.e. fade in and fade out
  */
 export type Transition = {
@@ -1169,6 +1199,14 @@ export type Transition = {
      * The transition speed can also be controlled by appending `Fast` or `Slow` to any transition except `zoom`, e.g. `fadeFast` or `carouselLeftSlow`.
      */
     out?: 'none' | 'fade' | 'fadeSlow' | 'fadeFast' | 'reveal' | 'revealSlow' | 'revealFast' | 'wipeLeft' | 'wipeLeftSlow' | 'wipeLeftFast' | 'wipeRight' | 'wipeRightSlow' | 'wipeRightFast' | 'slideLeft' | 'slideLeftSlow' | 'slideLeftFast' | 'slideRight' | 'slideRightSlow' | 'slideRightFast' | 'slideUp' | 'slideUpSlow' | 'slideUpFast' | 'slideDown' | 'slideDownSlow' | 'slideDownFast' | 'carouselLeft' | 'carouselLeftSlow' | 'carouselLeftFast' | 'carouselRight' | 'carouselRightSlow' | 'carouselRightFast' | 'carouselUp' | 'carouselUpSlow' | 'carouselUpFast' | 'carouselDown' | 'carouselDownSlow' | 'carouselDownFast' | 'shuffleTopRight' | 'shuffleTopRightSlow' | 'shuffleTopRightFast' | 'shuffleRightTop' | 'shuffleRightTopSlow' | 'shuffleRightTopFast' | 'shuffleRightBottom' | 'shuffleRightBottomSlow' | 'shuffleRightBottomFast' | 'shuffleBottomRight' | 'shuffleBottomRightSlow' | 'shuffleBottomRightFast' | 'shuffleBottomLeft' | 'shuffleBottomLeftSlow' | 'shuffleBottomLeftFast' | 'shuffleLeftBottom' | 'shuffleLeftBottomSlow' | 'shuffleLeftBottomFast' | 'shuffleLeftTop' | 'shuffleLeftTopSlow' | 'shuffleLeftTopFast' | 'shuffleTopLeft' | 'shuffleTopLeftSlow' | 'shuffleTopLeftFast' | 'zoom';
+    /**
+     * **Beta: this may still change.** How long the transition in takes, in seconds. Replaces the speed set by the transition name, and is limited to the length of the Clip.
+     */
+    inLength?: number;
+    /**
+     * **Beta: this may still change.** How long the transition out takes, in seconds. Replaces the speed set by the transition name, and is limited to the length of the Clip.
+     */
+    outLength?: number;
 };
 
 /**
@@ -1778,7 +1816,11 @@ export type Filter = ({
     type: 'rgbSplit';
 } & RgbSplitFilter) | ({
     type: 'negative';
-} & NegativeFilter);
+} & NegativeFilter) | ({
+    type: 'vignette';
+} & VignetteFilter) | ({
+    type: 'dusk' | 'faded' | 'mono' | 'noir' | 'sepia' | 'silver';
+} & EffectFilter);
 
 /**
  * Lightens or darkens the clip.
@@ -1950,6 +1992,37 @@ export type NegativeFilter = {
      * The filter type - set to `negative`.
      */
     type: 'negative';
+};
+
+/**
+ * **Beta: this may still change.** Darkens the clip towards its edges and corners.
+ */
+export type VignetteFilter = {
+    /**
+     * The filter type - set to `vignette`.
+     */
+    type: 'vignette';
+    /**
+     * Sets the strength of the vignette. Use a number or an array of [Tween](./#tocs_tween) objects to change it over time.
+     */
+    value?: number | Array<Tween>;
+};
+
+/**
+ * **Beta: this may still change.** Gives the clip a ready-made look. It has no properties other than `type` and cannot be animated. For a lighter version of a look, use it on a clip with an `adjustment` asset and lower the `opacity` of that clip.
+ */
+export type EffectFilter = {
+    /**
+     * The look to apply. <ul>
+     * <li>`dusk` - muted color with plum shadows</li>
+     * <li>`faded` - washed-out color with deep blacks</li>
+     * <li>`mono` - neutral black and white</li>
+     * <li>`noir` - black and white with strong contrast</li>
+     * <li>`sepia` - warm, brown-toned black and white</li>
+     * <li>`silver` - soft black and white with gray in place of black</li>
+     * </ul>
+     */
+    type: 'dusk' | 'faded' | 'mono' | 'noir' | 'sepia' | 'silver';
 };
 
 /**
