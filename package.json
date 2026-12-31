@@ -1,6 +1,6 @@
 {
   "name": "shotstack-sdk",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "description": "Official Node SDK for the Shotstack Cloud Video Editing API",
   "type": "module",
   "main": "./dist/index.js",
